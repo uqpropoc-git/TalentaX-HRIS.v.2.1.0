@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#C82333" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TalentaX" />
+  <title>TalentaX HRIS — Full Compliance System</title>
+
+  <!-- PWA Manifest & Icons -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            brand: {
+              DEFAULT: '#C82333',
+              light: '#D32F2F',
+              dark: '#A71D2A',
+              soft: '#FDECEC'
+            },
+            surface: '#F5F6F8'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet.js CDN -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- jsPDF CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-surface text-slate-800 antialiased selection:bg-brand selection:text-white">
+
+  <!-- Global Loading Overlay -->
+  <div id="loadingOverlay" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/45 backdrop-blur-xs">
+    <div class="flex flex-col items-center gap-3 rounded-2xl bg-white px-7 py-5 shadow-2xl">
+      <div class="h-9 w-9 animate-spin rounded-full border-4 border-brand/20 border-t-brand"></div>
+      <p id="loadingText" class="text-sm font-semibold text-slate-700">Memproses data...</p>
+    </div>
+  </div>
+
+  <!-- Global Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[110] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"></div>
+
+  <!-- ======================================================================= -->
+  <!-- VIEW 1: LOGIN SCREEN                                                    -->
+  <!-- ======================================================================= -->
+  <section id="loginView" class="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-brand via-brand-light to-surface p-4">
+    <div class="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl">
+      <div class="bg-gradient-to-r from-brand to-brand-light px-6 py-8 text-white">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="inline-block rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold tracking-wider uppercase">HRIS V2.0</span>
+            <h1 class="mt-2 text-2xl font-extrabold tracking-tight">TalentaX</h1>
+            <p class="text-xs text-white/85">Sistem Kehadiran, Cuti UU 27/2026 &amp; Payroll BPJS</p>
+          </div>
+          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
+            <svg class="h-7 w-7 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 1.657-1.343 3-3 3s-3-1.343-3-3 1.343-3 3-3 3 1.343 3 3zm0 0c0 1.657 1.343 3 3 3s3-1.343 3-3-1.343-3-3-3-3 1.343-3 3zm-7 9a7 7 0 0114 0H5z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <form id="loginForm" class="space-y-4 p-6">
+        <div>
+          <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">User ID / NIP</label>
+          <input id="loginUserId" type="text" required placeholder="Contoh: ADM001 atau EMP001"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium focus:border-brand focus:bg-white focus:outline-none" />
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Password</label>
+          <input id="loginPassword" type="password" required placeholder="Masukkan password"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium focus:border-brand focus:bg-white focus:outline-none" />
+        </div>
+
+        <button type="submit"
+          class="w-full rounded-xl bg-brand py-3.5 text-sm font-bold text-white shadow-lg shadow-brand/30 transition hover:bg-brand-dark active:scale-[0.99]">
+          Masuk ke TalentaX
+        </button>
+
+        <button type="button" id="loginInstallBtn"
+          class="hidden w-full items-center justify-center gap-2 rounded-xl border border-brand/30 bg-brand-soft py-2.5 text-xs font-bold text-brand transition hover:bg-red-100">
+          <span>📲 Install Aplikasi ke Layar Utama (PWA)</span>
+        </button>
+
+        <div class="border-t border-slate-100 pt-3">
+          <button type="button" id="toggleGasConfigBtn" class="flex w-full items-center justify-between text-xs font-semibold text-slate-500 hover:text-brand">
+            <span>Konfigurasi Endpoint GAS Web App</span>
+            <span id="gasStatusBadge" class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px]">Cek URL</span>
+          </button>
+          <div id="gasConfigBox" class="mt-2 hidden space-y-2 rounded-xl bg-slate-50 p-3">
+            <label class="block text-[11px] font-semibold text-slate-500">URL Web App Google Apps Script</label>
+            <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+              class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:border-brand focus:outline-none" />
+            <div class="flex gap-2">
+              <button type="button" id="saveGasUrlBtn" class="flex-1 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-900">Simpan URL</button>
+              <button type="button" id="testGasUrlBtn" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">Tes Koneksi</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- VIEW 2: EMPLOYEE MOBILE-FIRST APP (GAYA MEKARI TALENTA)                 -->
+  <!-- ======================================================================= -->
+  <section id="employeeView" class="hidden min-h-screen bg-surface pb-24">
+    <div class="mx-auto min-h-screen max-w-md bg-surface shadow-xl md:my-0">
+
+      <!-- HEADER MERAH KORPORAT -->
+      <header class="relative rounded-b-[28px] bg-gradient-to-br from-brand via-brand-light to-[#B71C1C] px-5 pt-5 pb-16 text-white shadow-lg">
+        <div class="flex items-center justify-between">
+          <div>
+            <p id="empCompanyName" class="text-[11px] font-bold uppercase tracking-wider text-white/80">PT TalentaX Nusantara</p>
+            <p id="empTodayDate" class="text-xs font-medium text-white/90">-</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="switchToAdminBtn" type="button" class="hidden rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-xs hover:bg-white/30">
+              Mode Admin
+            </button>
+            <button id="empRefreshBtn" type="button" title="Sinkronkan Data" class="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 hover:bg-white/25">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Identitas Karyawan & Foto Profil Bulat -->
+        <div class="mt-4 flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <h2 id="empName" class="truncate text-lg font-extrabold leading-tight">-</h2>
+            <p id="empRoleMeta" class="mt-0.5 truncate text-xs font-medium text-white/90">- • -</p>
+            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+              <span id="empScheduleBadge" class="rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold">-</span>
+              <span id="empTenureBadge" class="rounded-full bg-black/20 px-2.5 py-0.5 text-[10px] font-semibold">-</span>
+            </div>
+          </div>
+          <img id="empAvatar" src="" alt="Profil" class="h-14 w-14 shrink-0 rounded-full border-2 border-white/80 bg-white/20 object-cover shadow-md" />
+        </div>
+
+        <!-- Live Working Timer & Indikator Absen Tengah -->
+        <div class="mt-4 rounded-2xl bg-black/20 px-4 py-3 backdrop-blur-xs">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-white/75">Live Working Timer</p>
+              <p id="liveTimerDisplay" class="font-mono text-2xl font-extrabold tracking-tight text-white">00:00:00</p>
+              <p id="liveTimerSub" class="text-[11px] text-white/80">Belum Absen Masuk</p>
+            </div>
+            <div id="midAttendanceIndicatorWrap" class="hidden text-right">
+              <button id="headerMidBtn" type="button" class="rounded-xl bg-amber-400 px-3 py-2 text-xs font-extrabold text-slate-900 shadow hover:bg-amber-300">
+                Absen Tengah
+              </button>
+              <p id="headerMidWindowText" class="mt-1 text-[10px] font-medium text-amber-100">CHF Wajib</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- TAB 1: HOME -->
+      <div id="empTabHome" class="emp-tab-panel px-4">
+        <!-- Floating White Card Menu (Grid 4x2) -->
+        <div class="-mt-10 rounded-2xl bg-white p-4 shadow-lg shadow-slate-200/80">
+          <div class="grid grid-cols-4 gap-y-4 gap-x-2 text-center">
+            <button type="button" data-emp-action="openAttendanceModal" class="talenta-menu-item">
+              <div class="talenta-menu-icon bg-red-50 text-brand">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+              <span>Live Attendance</span>
+            </button>
+            <button type="button" data-emp-action="openTimeOffModal" class="talenta-menu-item">
+              <div class="talenta-menu-icon bg-amber-50 text-amber-600">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              </div>
+              <span>Time Off</span>
+            </button>
+            <button type="button" data-emp-action="openOvertimeModal" class="talenta-menu-item">
+              <div class="talenta-menu-icon bg-blue-50 text-blue-600">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              </div>
+              <span>Overtime</span>
+            </button>
+            <button type="button" data-emp-action="openSubPageHistory" class="talenta-menu-item">
+              <div class="talenta-menu-icon bg-emerald-50 text-emerald-600">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+              </div>
+              <span>Attendance</span>
+            </button>
+            <button type="button" data-emp-action="openSubPagePayslip" class="talenta-menu-item">
+              <div class="talenta-menu-icon bg-purple-50 text-purple-600">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              </div>
+              <span>My Payslip</span>
+            </button>
+            <button type="button" data-emp-action="switchTabEmployee" class="talenta-menu-item">
+              <div class="talenta-menu-icon bg-cyan-50 text-cyan-600">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              </div>
+              <span>Employee</span>
+            </button>
+            <button type="button" data-emp-action="scrollToAnnouncement" class="talenta-menu-item">
+              <div class="talenta-menu-icon bg-rose-50 text-rose-600">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+              </div>
+              <span>Announcement</span>
+            </button>
+            <button type="button" data-emp-action="openHolidayCalendarModal" class="talenta-menu-item">
+              <div class="talenta-menu-icon bg-indigo-50 text-indigo-600">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+              </div>
+              <span>Libur Nasional</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Ringkasan Kuota Cuti & Hari Kerja -->
+        <div class="mt-4 grid grid-cols-3 gap-2.5">
+          <div class="rounded-2xl bg-white p-3 shadow-xs">
+            <p class="text-[10px] font-bold uppercase text-slate-400">Cuti Tahunan</p>
+            <p id="empSisaCutiCard" class="mt-1 text-lg font-extrabold text-brand">0 <span class="text-xs font-medium text-slate-500">hr</span></p>
+          </div>
+          <div class="rounded-2xl bg-white p-3 shadow-xs">
+            <p class="text-[10px] font-bold uppercase text-slate-400">Istirahat Pjg</p>
+            <p id="empIstirahatPanjangCard" class="mt-1 text-lg font-extrabold text-slate-800">0 <span class="text-xs font-medium text-slate-500">hr</span></p>
+          </div>
+          <div class="rounded-2xl bg-white p-3 shadow-xs">
+            <p id="empThirdStatLabel" class="text-[10px] font-bold uppercase text-slate-400">OT Office</p>
+            <p id="empThirdStatValue" class="mt-1 text-lg font-extrabold text-emerald-600">0 <span class="text-xs font-medium text-slate-500">mnt</span></p>
+          </div>
+        </div>
+
+        <!-- Quick Action Cards -->
+        <div class="mt-5">
+          <h3 class="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-slate-500">Aksi Cepat</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" id="quickClockInBtn" class="flex flex-col items-start rounded-2xl border border-red-100 bg-white p-3.5 text-left shadow-xs transition hover:border-brand">
+              <span class="rounded-lg bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">Absensi 3 Titik</span>
+              <span id="quickClockTitle" class="mt-2 text-sm font-extrabold text-slate-800">Absen Masuk</span>
+              <span id="quickClockSub" class="text-[11px] text-slate-500">Selfie &amp; GPS Wajib</span>
+            </button>
+            <button type="button" data-emp-action="openTimeOffModal" class="flex flex-col items-start rounded-2xl border border-slate-100 bg-white p-3.5 text-left shadow-xs transition hover:border-amber-400">
+              <span class="rounded-lg bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">UU No. 27/2026</span>
+              <span class="mt-2 text-sm font-extrabold text-slate-800">Ajukan Cuti / Izin</span>
+              <span class="text-[11px] text-slate-500">Tahunan, Sakit, Khusus</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sub-container Dinamis (Riwayat Absen / Slip Gaji saat menu diklik) -->
+        <div id="empHomeDynamicArea" class="mt-5 hidden space-y-3"></div>
+
+        <!-- Announcement Section -->
+        <div id="empAnnouncementSection" class="mt-5">
+          <div class="mb-2.5 flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Pengumuman Kantor</h3>
+            <span id="empAnnouncementCount" class="text-[11px] font-semibold text-brand">0 Info</span>
+          </div>
+          <div id="empAnnouncementList" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: EMPLOYEE DIRECTORY -->
+      <div id="empTabEmployee" class="emp-tab-panel hidden px-4 pt-4">
+        <div class="-mt-10 rounded-2xl bg-white p-4 shadow-md">
+          <h3 class="text-base font-extrabold text-slate-800">Daftar Karyawan &amp; Status Hadir</h3>
+          <input id="empDirectorySearch" type="text" placeholder="Cari nama, divisi, jabatan..."
+            class="mt-3 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs focus:border-brand focus:bg-white focus:outline-none" />
+        </div>
+        <div id="empDirectoryList" class="mt-4 space-y-2.5"></div>
+      </div>
+
+      <!-- TAB 3: INBOX -->
+      <div id="empTabInbox" class="emp-tab-panel hidden px-4 pt-4">
+        <div class="-mt-10 rounded-2xl bg-white p-4 shadow-md">
+          <h3 class="text-base font-extrabold text-slate-800">Inbox &amp; Status Pengajuan</h3>
+          <p class="text-xs text-slate-500">Pantau status persetujuan Cuti, Izin, Sakit, dan Lembur Anda.</p>
+        </div>
+        <div id="empInboxList" class="mt-4 space-y-2.5"></div>
+      </div>
+
+      <!-- TAB 4: ACCOUNT -->
+      <div id="empTabAccount" class="emp-tab-panel hidden px-4 pt-4">
+        <div class="-mt-10 rounded-2xl bg-white p-4 shadow-md">
+          <h3 class="text-base font-extrabold text-slate-800">Akun &amp; Informasi Kepegawaian</h3>
+          <div id="empAccountDetails" class="mt-3 space-y-2 text-xs"></div>
+          <div class="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-4">
+            <label class="flex cursor-pointer items-center justify-center rounded-xl border border-brand/30 bg-brand-soft py-2.5 text-xs font-bold text-brand hover:bg-red-100">
+              <span>Ubah Foto Profil</span>
+              <input id="empProfilePhotoInput" type="file" accept="image/*" capture="user" class="hidden" />
+            </label>
+            <button type="button" id="empInstallPwaBtn" class="hidden rounded-xl border border-emerald-300 bg-emerald-50 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100">
+              📲 Install Aplikasi ke HP (PWA)
+            </button>
+            <button type="button" id="empChangePasswordBtn" class="rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
+              Ganti Password
+            </button>
+            <button type="button" id="empLogoutBtn" class="rounded-xl bg-slate-800 py-2.5 text-xs font-bold text-white hover:bg-slate-900">
+              Keluar (Logout)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM NAVIGATION BAR (4 TAB) -->
+      <nav class="fixed bottom-0 left-1/2 z-40 flex w-full max-w-md -translate-x-1/2 items-center justify-around border-t border-slate-200 bg-white py-2 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+        <button type="button" data-emp-tab="Home" class="emp-nav-btn active">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Home</span>
+        </button>
+        <button type="button" data-emp-tab="Employee" class="emp-nav-btn">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <span>Employee</span>
+        </button>
+        <button type="button" data-emp-tab="Inbox" class="emp-nav-btn relative">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+          <span>Inbox</span>
+          <span id="empInboxBadge" class="hidden absolute top-0 right-2 rounded-full bg-brand px-1.5 py-0.2 text-[9px] font-bold text-white">0</span>
+        </button>
+        <button type="button" data-emp-tab="Account" class="emp-nav-btn">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Account</span>
+        </button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- VIEW 3: ADMIN DESKTOP DASHBOARD                                         -->
+  <!-- ======================================================================= -->
+  <section id="adminView" class="hidden min-h-screen bg-surface lg:flex">
+
+    <!-- Sidebar Kiri -->
+    <aside id="adminSidebar" class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col bg-gradient-to-b from-brand to-[#8E1621] text-white shadow-xl transition-transform lg:static lg:translate-x-0">
+      <div class="flex items-center justify-between border-b border-white/15 px-5 py-5">
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight">TalentaX</h1>
+          <p id="adminSidebarCompany" class="text-[11px] text-white/75">Admin Control Center</p>
+        </div>
+        <button id="closeAdminSidebarBtn" type="button" class="rounded-lg p-1 hover:bg-white/10 lg:hidden">✕</button>
+      </div>
+
+      <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4 text-sm">
+        <button type="button" data-admin-section="Overview" class="admin-nav-btn active">
+          <span>📊</span><span>Monitoring Real-time</span>
+        </button>
+        <button type="button" data-admin-section="Approvals" class="admin-nav-btn">
+          <span>✅</span><span>Approval Cuti &amp; Lembur</span>
+          <span id="adminApprovalBadge" class="ml-auto hidden rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-slate-900">0</span>
+        </button>
+        <button type="button" data-admin-section="Attendance" class="admin-nav-btn">
+          <span>🕒</span><span>Rekap Absensi &amp; PDF</span>
+        </button>
+        <button type="button" data-admin-section="Users" class="admin-nav-btn">
+          <span>👥</span><span>Karyawan &amp; Masa Kerja</span>
+        </button>
+        <button type="button" data-admin-section="Holidays" class="admin-nav-btn">
+          <span>📅</span><span>Kalender Libur</span>
+        </button>
+        <button type="button" data-admin-section="OfficeMap" class="admin-nav-btn">
+          <span>📍</span><span>Peta &amp; Kop Kantor</span>
+        </button>
+        <button type="button" data-admin-section="Payroll" class="admin-nav-btn">
+          <span>💰</span><span>Payroll &amp; BPJS</span>
+        </button>
+        <button type="button" data-admin-section="Announcements" class="admin-nav-btn">
+          <span>📢</span><span>Pengumuman</span>
+        </button>
+      </nav>
+
+      <div class="border-t border-white/15 p-4 space-y-2">
+        <button id="switchToEmployeeBtn" type="button" class="w-full rounded-xl bg-white/15 px-3 py-2 text-xs font-bold text-white hover:bg-white/25">
+          📱 Mode Karyawan (Absen)
+        </button>
+        <button id="adminLogoutBtn" type="button" class="w-full rounded-xl bg-black/25 px-3 py-2 text-xs font-bold text-white hover:bg-black/40">
+          Logout
+        </button>
+      </div>
+    </aside>
+
+    <!-- Area Kerja Luas di Kanan -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      <!-- Top Bar Desktop -->
+      <header class="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3.5">
+        <div class="flex items-center gap-3">
+          <button id="openAdminSidebarBtn" type="button" class="rounded-lg border border-slate-200 p-2 text-slate-700 lg:hidden">☰</button>
+          <div>
+            <h2 id="adminPageTitle" class="text-lg font-extrabold text-slate-800">Monitoring Real-time</h2>
+            <p id="adminPageSub" class="text-xs text-slate-500">Ringkasan kehadiran &amp; kepatuhan UU No. 27 Tahun 2026</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <button id="adminRefreshBtn" type="button" class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
+            ↻ Refresh Data
+          </button>
+          <div class="flex items-center gap-2">
+            <img id="adminTopAvatar" src="" alt="Admin" class="h-9 w-9 rounded-full border border-slate-200 object-cover" />
+            <div class="hidden text-right sm:block">
+              <p id="adminTopName" class="text-xs font-bold text-slate-800">-</p>
+              <p class="text-[10px] font-semibold text-brand">Administrator</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Konten Dinamis Admin -->
+      <main id="adminMainContent" class="flex-1 p-5 lg:p-6"></main>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL SYSTEM (ATTENDANCE, TIME OFF, OVERTIME, PAYSLIP, USER, PHOTO)     -->
+  <!-- ======================================================================= -->
+  <div id="modalBackdrop" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/60 p-0 backdrop-blur-xs sm:items-center sm:p-4">
+    <div id="modalCard" class="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+      <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4">
+        <h3 id="modalTitle" class="text-base font-extrabold text-slate-800">Modal</h3>
+        <button id="modalCloseBtn" type="button" class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-600 hover:bg-slate-200">✕</button>
+      </div>
+      <div id="modalBody" class="p-5"></div>
+    </div>
+  </div>
+
+  <!-- App Script -->
+  <script src="app.js"></script>
+</body>
+</html>
